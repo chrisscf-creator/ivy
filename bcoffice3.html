@@ -233,7 +233,8 @@ nav .dot{position:absolute;top:10px;left:calc(50% + 12px);width:9px;height:9px;b
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 // ===== 配置：默认打卡地点（登录后可在 Me 页修改） =====
-const CFG = { site:{ code:'FR', name:'Raffles City', lat:1.2931, lng:103.8520, radius:200 } };
+// 修改为 231A, Sumang Lane 的坐标 (新加坡)
+const CFG = { site:{ code:'FR', name:'231A, Sumang Lane', lat:1.3917, lng:103.8985, radius:200 } };
 
 // ===== 存储 =====
 const store={
@@ -394,6 +395,7 @@ $('testGeo').onclick=()=>{
 };
 
 // ===== 打卡 =====
+// 只要在半径内，Clock In 和 Clock Out 会根据上一次打卡状态自动开放对应的那个
 const lastRec=()=>[...records].sort((a,b)=>b.t-a.t)[0];
 function renderClock(){
   const now=new Date();
@@ -402,9 +404,34 @@ function renderClock(){
   const ok=inRadius();
   $('status').classList.toggle('ok',ok);
   $('statusTxt').textContent=!pos?(geoErr||'Locating…'):ok?'You are within the clock location radius.':'You are not within the clock location radius.';
-  const last=lastRec(),isIn=!!last&&last.type==='In',bi=$('btnIn'),bo=$('btnOut');
-  bi.disabled=!(ok&&!isIn); bo.disabled=!(ok&&isIn);
-  bi.classList.toggle('en',!bi.disabled); bo.classList.toggle('en',!bo.disabled);
+
+  // 自动开放逻辑：在半径内，根据上次打卡状态决定开放哪个按钮
+  const last=lastRec();
+  const lastType = last ? last.type : null;  // 'In' 或 'Out' 或 null
+  const bi=$('btnIn'), bo=$('btnOut');
+
+  if(ok){
+    if(lastType === null){
+      // 没有任何打卡记录，开放 Clock In
+      bi.disabled = false;
+      bo.disabled = true;
+    } else if(lastType === 'In'){
+      // 上次是 Clock In，现在只能 Clock Out
+      bi.disabled = true;
+      bo.disabled = false;
+    } else if(lastType === 'Out'){
+      // 上次是 Clock Out，现在只能 Clock In
+      bi.disabled = false;
+      bo.disabled = true;
+    }
+  } else {
+    // 不在半径内，全部禁用
+    bi.disabled = true;
+    bo.disabled = true;
+  }
+
+  bi.classList.toggle('en',!bi.disabled);
+  bo.classList.toggle('en',!bo.disabled);
   $('clockHist').innerHTML=histHTML(groupDays(records,true).slice(0,3));
 }
 function punch(type){
