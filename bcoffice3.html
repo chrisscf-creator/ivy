@@ -234,7 +234,10 @@ nav .dot{position:absolute;top:10px;left:calc(50% + 12px);width:9px;height:9px;b
 <script>
 // ===== 配置：默认打卡地点（登录后可在 Me 页修改） =====
 // 修改为 231A, Sumang Lane 的坐标 (新加坡)
-const CFG = { site:{ code:'Sumang', name:'231A, Sumang Lane', lat:1.401833, lng:103.891828, radius:200 } };
+  const CFG = { sites:[
+  { code:'Sumang', name:'231A, Sumang Lane', lat:1.401833, lng:103.891828, radius:200 },
+  { code:'FR Raffles City', name:'Raffles City', lat:1.294558, lng:103.853198, radius:200 }
+] };
 
 // ===== 存储 =====
 const store={
