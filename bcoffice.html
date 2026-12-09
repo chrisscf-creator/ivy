@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2F5EA8">
+<title>BC Office</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{--blue:#2F5EA8;--orange:#F1A00E;--gray:#555;--text:#444;--soft:#8a8a8a;--line:#e3e3e3;--bg:#f2f2f2;}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{background:var(--bg);font-family:Roboto,"Helvetica Neue",Arial,"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;color:var(--text)}
+#app{max-width:480px;margin:0 auto;min-height:100vh;background:#fff;position:relative;box-shadow:0 0 20px rgba(0,0,0,.08)}
+svg{display:block}
+.page{display:none;min-height:100vh;padding-bottom:84px}
+.page.active{display:block}
+.page.nonav{padding-bottom:30px}
+
+.hd-blue{background:var(--blue);color:#fff;padding:calc(env(safe-area-inset-top,0px) + 14px) 18px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.hd-blue .nm{flex:1;text-align:center;font-size:17px;letter-spacing:.2px}
+.hd-blue .av{width:44px;height:44px;border-radius:50%;background:#ddd;overflow:hidden;flex:none}
+.hd-blue button{background:none;border:0;color:#fff;cursor:pointer}
+.hd-light{background:#fafafa;border-bottom:1px solid var(--line);padding:calc(env(safe-area-inset-top,0px) + 12px) 16px 12px;display:flex;align-items:center;position:relative;min-height:56px}
+.hd-light .back{display:flex;align-items:center;gap:8px;background:none;border:0;font-size:16px;color:#222;cursor:pointer;z-index:1}
+.hd-light h1{position:absolute;left:0;right:0;text-align:center;font-size:19px;font-weight:500;color:#222;pointer-events:none}
+
+.quick{display:flex;justify-content:space-around;padding:22px 10px 16px;border-bottom:1px solid var(--line);margin:0 18px}
+.quick button{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;font-size:14px;color:#7b7b7b;width:33%}
+.circle{width:56px;height:56px;border-radius:50%;background:var(--orange);display:flex;align-items:center;justify-content:center}
+.circle.dark{background:var(--gray)}
+.card{border:1px solid var(--line);border-radius:12px;margin:18px 18px 0;overflow:hidden;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.card .ct{padding:16px 24px 10px;display:flex;justify-content:space-between;align-items:center}
+.card .ct h2{font-size:19px;font-weight:500;color:var(--blue);position:relative;padding-bottom:10px}
+.card .ct h2::after{content:"";position:absolute;left:0;bottom:0;width:24px;height:3px;background:var(--blue);border-radius:2px}
+.card a{display:block;padding:11px 24px;font-size:15px;color:#555;text-decoration:none;background:#f7f8fb}
+.card a:nth-child(odd){background:#fff}
+.card a.hl{background:#e9edf6}
+.card a.b{font-weight:700;color:#222}
+
+nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:#fff;border-top:1px solid var(--line);display:flex;padding:8px 0 calc(env(safe-area-inset-bottom,0px) + 8px);z-index:20}
+nav button{flex:1;background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:14px;color:#8d8d8d;cursor:pointer;position:relative}
+nav button.on{color:var(--blue)}
+nav .dot{position:absolute;top:10px;left:calc(50% + 12px);width:9px;height:9px;border-radius:50%;background:var(--blue)}
+
+.mapwrap{position:relative;height:300px;background:#efe9df;transition:height .25s}
+.mapwrap.big{height:68vh}
+#map{position:absolute;inset:0}
+.expand{position:absolute;top:46px;right:20px;width:48px;height:48px;border-radius:50%;background:#fff;border:0;box-shadow:0 2px 8px rgba(0,0,0,.2);z-index:500;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.leaflet-control-attribution{font-size:9px}
+.panel{margin:16px 16px 0;border:1px solid var(--line);border-radius:14px;padding:20px 22px;background:#fff;position:relative;z-index:5;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.panel .row{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.time{font-size:56px;font-weight:700;color:#6f6f6f;line-height:1}
+.date{font-size:16px;color:#6f6f6f;margin-top:6px;font-weight:500}
+.status{display:flex;align-items:center;gap:14px;flex:1;max-width:58%}
+.status .t{font-size:19px;font-weight:700;color:#777;line-height:1.3}
+.status.ok .t{color:#2e8b57}
+.coords{margin-top:18px;font-size:16px;color:#777;line-height:1.55}
+.btns{display:flex;gap:14px;margin:18px 16px 0}
+.btns button{flex:1;padding:16px 0;border-radius:10px;border:1px solid var(--line);background:#e6e6e6;color:#9a9a9a;font-size:20px;cursor:not-allowed}
+.btns button.en{background:var(--blue);color:#fff;border-color:var(--blue);cursor:pointer}
+.btns button.en:active{opacity:.85}
+.hist{padding:0 18px}
+.hist .title{font-size:22px;color:#666;margin:30px 0 10px}
+.day{font-size:20px;font-weight:500;color:var(--blue);margin:14px 0 6px}
+.ent{position:relative;padding:5px 0 5px 40px;font-size:20px;color:#6f6f6f;display:flex;justify-content:space-between;align-items:center;min-height:36px}
+.ent::before{content:"";position:absolute;left:0;top:50%;width:21px;height:21px;margin-top:-10px;border-radius:50%;background:#d9d9d9;z-index:1}
+.ent:not(:last-child)::after{content:"";position:absolute;left:9px;top:50%;height:100%;width:3px;background:#e6e6e6}
+.ent .i{width:44px;height:44px;flex:none;margin-right:-6px}
+.empty{color:var(--soft);font-size:16px;padding:20px 0}
+
+.sel{padding:20px 16px 0}
+.sel label{font-size:16px;color:#777;display:block;margin-bottom:12px}
+.sel select{width:100%;padding:16px 16px;font-size:20px;border:1px solid var(--line);border-radius:10px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' fill='none' stroke='%23777' stroke-width='2'%3E%3Cpath d='M5 9l7 7 7-7'/%3E%3C/svg%3E") no-repeat right 14px center;appearance:none;-webkit-appearance:none;color:#222;font-family:inherit}
+.pad{padding:26px 18px 0}
+
+.cal{padding:16px 18px}
+.cal h3{font-size:19px;color:var(--blue);margin-bottom:10px;text-align:center;font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.grid .w{font-size:12px;color:var(--soft);padding:4px 0}
+.grid .d{aspect-ratio:1;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:15px;background:#fafafa}
+.grid .d.has::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--orange);margin-top:2px}
+.grid .d.today{outline:2px solid var(--blue)}
+.me{padding:24px 18px}
+.me .av{width:84px;height:84px;border-radius:50%;background:#ddd;margin:0 auto 14px;overflow:hidden}
+.me input{width:100%;padding:14px;font-size:17px;border:1px solid var(--line);border-radius:10px;margin:8px 0 14px;font-family:inherit}
+.me button{width:100%;padding:14px;border-radius:10px;border:0;font-size:16px;cursor:pointer;margin-bottom:10px;background:var(--blue);color:#fff}
+.me button.g{background:#eee;color:#555}
+.me small{color:var(--soft);display:block;margin-top:6px;line-height:1.5}
+
+#auth{position:fixed;inset:0;z-index:100;background:linear-gradient(160deg,#2F5EA8,#1f4380);display:flex;align-items:center;justify-content:center;padding:20px}
+#auth.hide{display:none}
+#auth .box{background:#fff;width:100%;max-width:380px;border-radius:20px;padding:28px 24px;box-shadow:0 20px 40px rgba(0,0,0,.3)}
+#auth .logo{font-size:28px;font-weight:800;color:var(--blue);text-align:center}
+#auth .sub{font-size:14px;color:var(--soft);text-align:center;margin:2px 0 18px}
+#auth .tabs{display:flex;background:#f0f2f6;border-radius:12px;padding:4px;margin-bottom:16px}
+#auth .tabs button{flex:1;padding:10px;border:0;background:none;border-radius:9px;font-size:15px;color:#777;cursor:pointer}
+#auth .tabs button.on{background:#fff;color:var(--blue);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+#auth input{width:100%;padding:14px;font-size:16px;border:1px solid var(--line);border-radius:10px;margin-bottom:12px;font-family:inherit}
+#auth input:focus,.me input:focus{outline:2px solid var(--blue);outline-offset:0}
+#auth .pri{width:100%;padding:14px;border:0;border-radius:10px;background:var(--blue);color:#fff;font-size:17px;font-weight:600;cursor:pointer}
+#auth .msg{min-height:20px;margin-top:10px;font-size:14px;color:#c0392b;text-align:center}
+.tools{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+.tools button{background:#eef2f9;color:var(--blue);border:0;border-radius:999px;padding:8px 14px;font-size:13px;cursor:pointer}
+.tools button.on{background:var(--blue);color:#fff}
+.me label{font-size:13px;color:#777;display:block}
+.me h4{margin:18px 0 6px;color:var(--blue);font-weight:500;font-size:17px}
+.me .acct{text-align:center;color:#777;margin-bottom:14px;font-size:14px}
+.me button.out{background:#fff;color:#c0392b;border:1px solid #e6b8b2}
+#mapwrap{background-image:linear-gradient(#e4ded2 1px,transparent 1px),linear-gradient(90deg,#e4ded2 1px,transparent 1px);background-size:32px 32px}
+.siteRow{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:14px}.siteRow small{display:inline;margin:0}.siteRow .del{width:auto;margin:0;padding:6px 12px;background:#fff;color:#c0392b;border:1px solid #e6b8b2;font-size:13px;border-radius:8px}
+</style>
+</head>
+<body>
+<div id="app">
+<div id="auth" class="hide"><div class="box">
+  <div class="logo">BC Office</div><div class="sub">Staff Clocking</div>
+  <div class="tabs"><button id="tabLogin" class="on">Login</button><button id="tabReg">Register</button></div>
+  <div id="loginForm">
+    <input id="lUser" placeholder="Username" autocomplete="username" autocapitalize="none">
+    <input id="lPw" type="password" placeholder="Password" autocomplete="current-password">
+    <button class="pri" id="lBtn">Login</button>
+  </div>
+  <div id="regForm" style="display:none">
+    <input id="rName" placeholder="Full name" autocomplete="name">
+    <input id="rUser" placeholder="Username (min 3 characters)" autocomplete="username" autocapitalize="none">
+    <input id="rPw" type="password" placeholder="Password (min 4 characters)" autocomplete="new-password">
+    <input id="rPw2" type="password" placeholder="Confirm password" autocomplete="new-password">
+    <button class="pri" id="rBtn">Create account</button>
+  </div>
+  <div class="msg" id="authMsg"></div>
+</div></div>
+
+
+<section class="page active" id="p-home" data-nav="1">
+  <div class="hd-blue">
+    <button id="searchBtn" aria-label="Search"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></button>
+    <div class="nm" id="userName"></div>
+    <div class="av"><svg viewBox="0 0 48 48"><rect width="48" height="48" fill="#d9d9d9"/><circle cx="24" cy="18" r="8" fill="#9c9c9c"/><path d="M8 48c0-11 7-17 16-17s16 6 16 17z" fill="#9c9c9c"/></svg></div>
+  </div>
+  <div class="quick">
+    <button data-go="clock"><span class="circle"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0113 0c0 4.8-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg></span>Clock In/Out</button>
+    <button data-go="history"><span class="circle"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"><path d="M9 4h-3a1 1 0 00-1 1v14a1 1 0 001 1h5"/><path d="M15 4h3a1 1 0 011 1v3"/><rect x="9" y="2.5" width="6" height="3.5" rx="1"/><circle cx="17" cy="17" r="4.2" fill="#fff" stroke="none"/><path d="M17 14.8V17l1.5 1" stroke="#F1A00E" stroke-linecap="round"/></svg></span>Clocking History</button>
+    <button data-go="me"><span class="circle dark"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg></span>More</button>
+  </div>
+  <div class="card">
+    <div class="ct"><h2>Company Notice</h2><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="1.4"><circle cx="12" cy="12" r="10.5"/><path d="M10 7l5 5-5 5"/></svg></div>
+    <a class="hl" href="#">BIPO Report Guide (BIPO 报告指南)</a>
+    <a class="b" href="#">Roster Import Template (排版导入表格)</a>
+  </div>
+  <div class="card">
+    <div class="ct"><h2>Useful Link</h2></div>
+    <a href="#">Help Center (用户指南)</a>
+    <a class="hl" href="#">Roster Import Template (排班表格)</a>
+  </div>
+</section>
+
+<section class="page nonav" id="p-clock">
+  <div class="hd-light"><button class="back" data-go="home"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#222" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4l-8 8 8 8"/></svg>Back</button><h1>Clock In/Out</h1></div>
+  <div class="mapwrap" id="mapwrap">
+    <div id="map"></div>
+    <button class="expand" id="expandBtn" aria-label="Expand map"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#222" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg></button>
+  </div>
+  <div class="panel">
+    <div class="row">
+      <div><div class="time" id="clkTime">--:--</div><div class="date" id="clkDate"></div></div>
+      <div class="status" id="status"><svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="1.7" stroke-linejoin="round" style="flex:none"><path d="M12 3L2 20.5h20z"/><path d="M12 10v5" stroke-linecap="round"/><circle cx="12" cy="17.6" r=".6" fill="#111"/></svg><div class="t" id="statusTxt">Locating…</div></div>
+    </div>
+    <div class="coords">Latitude: <span id="lat">—</span><br>Longitude:<span id="lng">—</span></div>
+    <div class="tools"><button id="retryGeo">↻ Retry location</button><button id="testGeo">Use site location (test)</button></div>
+  </div>
+  <div class="btns"><button id="btnIn" disabled>Clock In</button><button id="btnOut" disabled>Clock Out</button></div>
+  <div class="hist"><div class="title">History</div><div id="clockHist"></div></div>
+</section>
+
+<section class="page nonav" id="p-history">
+  <div class="hd-light"><button class="back" data-go="home"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#222" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4l-8 8 8 8"/></svg>Back</button><h1>Clocking History</h1></div>
+  <div class="sel"><label for="range">Select</label>
+    <select id="range"><option value="1">1 Month</option><option value="2" selected>2 Months</option><option value="3">3 Months</option><option value="6">6 Months</option></select></div>
+  <div class="pad" id="fullHist"></div>
+</section>
+
+<section class="page" id="p-activity" data-nav="1">
+  <div class="hd-light"><h1>Activity</h1></div>
+  <div class="pad" id="actList"></div>
+</section>
+
+<section class="page" id="p-calendar" data-nav="1">
+  <div class="hd-light"><h1>Calendar</h1></div>
+  <div class="cal"><h3 id="calTitle"></h3><div class="grid" id="calGrid"></div></div>
+</section>
+
+<section class="page" id="p-me" data-nav="1">
+  <div class="hd-light"><h1>Me</h1></div>
+  <div class="me">
+    <div class="av"><svg viewBox="0 0 48 48"><rect width="48" height="48" fill="#d9d9d9"/><circle cx="24" cy="18" r="8" fill="#9c9c9c"/><path d="M8 48c0-11 7-17 16-17s16 6 16 17z" fill="#9c9c9c"/></svg></div>
+    <div class="acct" id="acct"></div>
+    <label>Name</label><input id="nameInput" type="text">
+    <button id="saveName">Save name</button>
+    <h4>Clock locations</h4>
+    <div id="siteList"></div>
+    <h4 style="font-size:15px">Add a location</h4>
+    <label>Code</label><input id="siteCode" type="text">
+    <label>Site name</label><input id="siteName" type="text">
+    <label>Radius (m)</label><input id="siteRadius" type="number" min="10" value="200">
+    <label>Latitude</label><input id="siteLat" type="number" step="any">
+    <label>Longitude</label><input id="siteLng" type="number" step="any">
+    <button class="g" id="useHere">Fill latitude/longitude with my current position</button>
+    <button id="saveSite">Add location</button>
+    <h4>Account</h4>
+    <button class="g" id="resetData">Reset my clocking data</button>
+    <button class="out" id="logoutBtn">Logout</button>
+  </div>
+</section>
+
+<nav id="nav">
+  <button data-go="home" class="on"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="8" height="12" rx="1"/><rect x="13" y="3" width="8" height="6" rx="1"/><rect x="3" y="17" width="8" height="4" rx="1"/><rect x="13" y="11" width="8" height="10" rx="1"/></svg>Home</button>
+  <button data-go="activity"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="4" width="14" height="17" rx="2"/><rect x="8.5" y="2.5" width="6" height="3" rx=".8"/><path d="M7.5 10l1.2 1.2 2-2M13 10.5h3M7.5 15l1.2 1.2 2-2M13 15.5h3"/></svg>Activity<i class="dot"></i></button>
+  <button data-go="calendar"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M7 3v3M10 3v3M14 3v3M17 3v3M7 10h2M11 10h2M15 10h2M7 14h2M11 14h2M15 14h2M7 17h2M11 17h2"/></svg>Calendar</button>
+  <button data-go="me"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4.5"/><path d="M3.5 21c0-5 3.8-7.5 8.5-7.5s8.5 2.5 8.5 7.5"/></svg>Me</button>
+</nav>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+// ===== Firebase 配置 =====
+const firebaseConfig = {
+  apiKey: "AIzaSyARFD8Zdb7D22XCUJctKM8E-4nVznhqYDc",
+  authDomain: "create-for-payment.firebaseapp.com",
+  databaseURL: "https://create-for-payment-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "create-for-payment",
+  storageBucket: "create-for-payment.firebasestorage.app",
+  messagingSenderId: "505063429802",
+  appId: "1:505063429802:web:8ec8cca8c788610bad62d3",
+  measurementId: "G-SHP91WNP0H"
+};
+
+// ===== 存储 =====
+const store={
+  get(k){try{return localStorage.getItem(k);}catch(e){return null;}},
+  set(k,v){try{localStorage.setItem(k,v);}catch(e){}},
+  del(k){try{localStorage.removeItem(k);}catch(e){}}
+};
+const J=(k,d)=>{try{const v=JSON.parse(store.get(k));return v==null?d:v;}catch(e){return d;}};
+let users=J('bco_users',{});
+let session=store.get('bco_session');
+let records=[], userName='';
+const CFG={sites:[{ code:'Sumang', name:'231A, Sumang Lane', lat:1.401833, lng:103.891828, radius:200 }]};
+const savedSites=J('bco_sites_v3',null); if(Array.isArray(savedSites)&&savedSites.length) CFG.sites=savedSites;
+const saveSites=()=>store.set('bco_sites_v3',JSON.stringify(CFG.sites));
+
+// ===== 云端同步（Firebase REST + 匿名登录 token） =====
+const DB_URL=firebaseConfig.databaseURL;
+const fbKey=u=>u.replace(/\./g,'__dot__');
+let idToken=null;
+async function ensureAnonAuth(){
+  if(idToken)return idToken;
+  const r=await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${firebaseConfig.apiKey}`,{
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({returnSecureToken:true})
+  });
+  if(!r.ok)throw new Error('Anon auth failed: '+r.status);
+  const j=await r.json();
+  idToken=j.idToken;
+  return idToken;
+}
+async function cloud(method,path,body){
+  const tk=await ensureAnonAuth();
+  const r=await fetch(DB_URL.replace(/\/$/,'')+'/bco/'+path+'.json?auth='+encodeURIComponent(tk),{
+    method,headers:{'Content-Type':'application/json'},
+    body:body===undefined?undefined:JSON.stringify(body)
+  });
+  if(r.status===401){ idToken=null; throw new Error('Auth expired, retry'); }
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  return r.json();
+}
+let syncing=false;
+async function syncPending(){
+  if(!session||syncing)return;
+  syncing=true;
+  try{
+    await cloud('PUT','users/'+fbKey(session),{name:userName,username:session,updated:Date.now()});
+    let changed=false;
+    for(const r of records){
+      if(r.sid)continue;
+      const res=await cloud('POST','records/'+fbKey(session),{user:session,name:userName,t:r.t,type:r.type,label:r.label,lat:r.lat==null?null:r.lat,lng:r.lng==null?null:r.lng,test:!!r.note});
+      r.sid=res.name; changed=true;
+    }
+    if(changed)saveRec();
+  }catch(e){ console.warn('sync',e); }
+  syncing=false;
+}
+window.addEventListener('online',syncPending);
+const saveRec=()=>store.set('bco_rec_'+session,JSON.stringify(records));
+function loadUser(){
+  userName=users[session].name;
+  records=J('bco_rec_'+session,[]); if(!Array.isArray(records)) records=[];
+}
+
+// ===== 工具 =====
+const $=id=>document.getElementById(id);
+const p2=n=>String(n).padStart(2,'0');
+const DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const fDate=d=>`${p2(d.getDate())}-${p2(d.getMonth()+1)}-${d.getFullYear()} (${DAYS[d.getDay()]})`;
+const fTime=d=>`${p2(d.getHours())}:${p2(d.getMinutes())}`;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const INFO='<svg class="i" viewBox="0 0 44 44"><circle cx="22" cy="22" r="11" fill="#2F5EA8"/><text x="22" y="27" text-anchor="middle" font-size="15" font-weight="700" font-style="italic" font-family="serif" fill="#fff">i</text></svg>';
+function groupDays(list,desc){
+  const sorted=[...list].sort((a,b)=>desc?b.t-a.t:a.t-b.t),days=[],idx={};
+  sorted.forEach(r=>{const d=new Date(r.t),k=d.toDateString();
+    if(!(k in idx)){idx[k]=days.length;days.push({d,items:[]});} days[idx[k]].items.push(r);});
+  return days;
+}
+function histHTML(days){
+  if(!days.length) return '<div class="empty">No records</div>';
+  return days.map(g=>`<div class="day">${fDate(g.d)}</div>`+g.items.map(r=>
+    `<div class="ent"><span>${fTime(new Date(r.t))} - (${r.type}) ${esc(r.label)}</span>${r.note?INFO:''}</div>`).join('')).join('');
+}
+
+// ===== 登录 / 注册 =====
+async function hashPw(pw,salt){
+  const s=salt+':'+pw;
+  if(window.crypto&&crypto.subtle){
+    const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));
+    return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('');
+  }
+  let h=5381; for(const c of s) h=((h<<5)+h+c.charCodeAt(0))>>>0; return 'x'+h;
+}
+const msg=t=>{$('authMsg').textContent=t;};
+function setAuth(mode){
+  $('tabLogin').classList.toggle('on',mode==='login'); $('tabReg').classList.toggle('on',mode==='reg');
+  $('loginForm').style.display=mode==='login'?'block':'none'; $('regForm').style.display=mode==='reg'?'block':'none'; msg('');
+}
+$('tabLogin').onclick=()=>setAuth('login'); $('tabReg').onclick=()=>setAuth('reg');
+async function doLogin(){
+  const u=$('lUser').value.trim().toLowerCase(), pw=$('lPw').value;
+  const acc=users[u];
+  if(!u||!pw) return msg('Please enter username and password.');
+  if(!acc) return msg('Account not found. Please register first.');
+  if(await hashPw(pw,acc.salt)!==acc.hash) return msg('Wrong password.');
+  session=u; store.set('bco_session',u); enterApp();
+}
+async function doRegister(){
+  const name=$('rName').value.trim(), u=$('rUser').value.trim().toLowerCase(), pw=$('rPw').value, pw2=$('rPw2').value;
+  if(!name) return msg('Please enter your full name.');
+  if(!/^[a-z0-9_.-]{3,}$/.test(u)) return msg('Username: at least 3 letters/numbers (a-z, 0-9, _ . -).');
+  if(users[u]) return msg('This username is already taken.');
+  if(pw.length<4) return msg('Password must be at least 4 characters.');
+  if(pw!==pw2) return msg('Passwords do not match.');
+  const salt=Math.random().toString(36).slice(2);
+  users[u]={name,salt,hash:await hashPw(pw,salt),created:Date.now()};
+  store.set('bco_users',JSON.stringify(users));
+  session=u; store.set('bco_session',u); enterApp();
+}
+$('lBtn').onclick=doLogin; $('rBtn').onclick=doRegister;
+[['lUser','lBtn'],['lPw','lBtn'],['rName','rBtn'],['rUser','rBtn'],['rPw','rBtn'],['rPw2','rBtn']].forEach(([i,b])=>
+  $(i).addEventListener('keydown',e=>{if(e.key==='Enter')$(b).click();}));
+function enterApp(){
+  loadUser(); $('auth').classList.add('hide'); $('userName').textContent=userName;
+  ['lUser','lPw','rName','rUser','rPw','rPw2'].forEach(i=>$(i).value=''); msg('');
+  go('home'); ensureAnonAuth().then(syncPending).catch(e=>console.warn(e));
+}
+function logout(){
+  if(watchId!==null&&navigator.geolocation){navigator.geolocation.clearWatch(watchId);} watchId=null; pos=null; testMode=false;
+  session=null; store.del('bco_session'); records=[];
+  $('nav').style.display='none'; $('auth').classList.remove('hide'); setAuth('login');
+}
+
+// ===== 路由 =====
+let current='home';
+function go(id){
+  // 加入 Me 页面的密码保护拦截
+  if(id==='me'){
+    const pwd = prompt("Please enter the admin password to access this page:");
+    if(pwd !== 'admin123'){
+      if(pwd !== null) alert("Incorrect password!");
+      return; // 密码错误或取消，则拦截不跳转
+    }
+  }
+
+  current=id;
+  document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id==='p-'+id));
+  $('nav').style.display=$('p-'+id).dataset.nav==='1'?'flex':'none';
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.go===id));
+  window.scrollTo(0,0);
+  if(id==='clock'){initMap();renderClock();startGeo();}
+  if(id==='history')renderHistory();
+  if(id==='activity')renderActivity();
+  if(id==='calendar')renderCalendar();
+  if(id==='me')renderMe();
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-go]'); if(b)go(b.dataset.go);});
+$('searchBtn').onclick=()=>go('history');
+
+// ===== 定位 / 地图 =====
+let pos=null,geoErr='',watchId=null,map=null,me=null,fence=null,testMode=false;
+function dist(a,b,c,d){
+  const R=6371000,r=x=>x*Math.PI/180,dLa=r(c-a),dLn=r(d-b);
+  const h=Math.sin(dLa/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(dLn/2)**2;
+  return 2*R*Math.asin(Math.sqrt(h));
+}
+function nearestSite(){
+  if(!pos)return null; let best=null,bd=Infinity;
+  CFG.sites.forEach(s=>{const d=dist(pos.lat,pos.lng,s.lat,s.lng); if(d<=s.radius&&d<bd){best=s;bd=d;}});
+  return best;
+}
+const inRadius=()=>!!nearestSite();
+function geoMsg(e){
+  if(e.code===1)return 'Location permission denied. Please allow location access for this site.';
+  if(e.code===2)return 'Location unavailable. Turn on GPS / system location services.';
+  if(e.code===3)return 'Location timed out. Tap “Retry location”.';
+  return 'Unable to get location.';
+}
+function onPos(p){ if(testMode)return; pos={lat:p.coords.latitude,lng:p.coords.longitude}; geoErr=''; updateMap(true); renderClock(); }
+function onErr(e){ if(!pos)geoErr=geoMsg(e); renderClock(); }
+function startGeo(force){
+  if(testMode)return;
+  if(!navigator.geolocation){geoErr='This browser does not support location.';return renderClock();}
+  if(!window.isSecureContext){geoErr='Location needs https:// or localhost. Please open the page from a secure address.';return renderClock();}
+  if(force&&watchId!==null){navigator.geolocation.clearWatch(watchId);watchId=null;}
+  if(watchId!==null)return;
+  geoErr='';
+  navigator.geolocation.getCurrentPosition(onPos,()=>{},{enableHighAccuracy:false,timeout:10000,maximumAge:60000});
+  watchId=navigator.geolocation.watchPosition(onPos,onErr,{enableHighAccuracy:true,maximumAge:5000,timeout:30000});
+}
+let fences=[];
+function drawSites(){
+  if(!map)return;
+  fences.forEach(f=>map.removeLayer(f)); fences=[];
+  CFG.sites.forEach(s=>{
+    const c=L.circle([s.lat,s.lng],{radius:s.radius,color:'#2F5EA8',weight:1,fillOpacity:.08}).addTo(map);
+    c.bindTooltip(s.code+' - '+s.name,{permanent:false}); fences.push(c);
+  });
+}
+function initMap(){
+  if(map){setTimeout(()=>map.invalidateSize(),50);return;}
+  if(typeof L==='undefined')return;
+  const s=CFG.sites[0];
+  map=L.map('map',{zoomControl:false}).setView([s.lat,s.lng],17);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+  drawSites(); updateMap(true);
+}
+function updateMap(center){
+  if(!map)return;
+  if(pos){
+    if(!me)me=L.circleMarker([pos.lat,pos.lng],{radius:9,color:'#fff',weight:3,fillColor:'#3b82e6',fillOpacity:1}).addTo(map);
+    else me.setLatLng([pos.lat,pos.lng]);
+    if(center)map.setView([pos.lat,pos.lng],17);
+  }
+}
+function syncSiteOnMap(){ if(!map)return; drawSites(); const s=CFG.sites[CFG.sites.length-1]; map.setView([s.lat,s.lng],17); }
+$('expandBtn').onclick=()=>{
+  $('mapwrap').classList.toggle('big');
+  setTimeout(()=>{if(map){map.invalidateSize();updateMap(true);}},280);
+};
+$('retryGeo').onclick=()=>{ testMode=false; $('testGeo').classList.remove('on'); pos=null; geoErr=''; renderClock(); startGeo(true); };
+$('testGeo').onclick=()=>{
+  testMode=!testMode; $('testGeo').classList.toggle('on',testMode);
+  if(testMode){pos={lat:CFG.sites[0].lat,lng:CFG.sites[0].lng};geoErr='';updateMap(true);renderClock();}
+  else{pos=null;renderClock();startGeo(true);}
+};
+
+// ===== 打卡 =====
+const lastRec=()=>[...records].sort((a,b)=>b.t-a.t)[0];
+function renderClock(){
+  const now=new Date();
+  $('clkTime').textContent=fTime(now); $('clkDate').textContent=fDate(now);
+  $('lat').textContent=pos?' '+pos.lat.toFixed(7):' —'; $('lng').textContent=pos?pos.lng.toFixed(7):'—';
+  const ok=inRadius();
+  $('status').classList.toggle('ok',ok);
+  $('statusTxt').textContent=!pos?(geoErr||'Locating…'):ok?'You are within the clock location radius ('+nearestSite().name+').':'You are not within the clock location radius.';
+  const last=lastRec(),isIn=!!last&&last.type==='In',bi=$('btnIn'),bo=$('btnOut');
+  bi.disabled=!(ok&&!isIn); bo.disabled=!(ok&&isIn);
+  bi.classList.toggle('en',!bi.disabled); bo.classList.toggle('en',!bo.disabled);
+  $('clockHist').innerHTML=histHTML(groupDays(records,true).slice(0,3));
+}
+function punch(type){
+  const s=nearestSite(); if(!s)return;
+  records.push({t:Date.now(),type,label:s.code+' - '+s.name,note:testMode,lat:pos.lat,lng:pos.lng});
+  saveRec(); renderClock(); syncPending();
+}
+$('btnIn').onclick=()=>punch('In'); $('btnOut').onclick=()=>punch('Out');
+setInterval(()=>{if(current==='clock'&&session)renderClock();},1000);
+
+// ===== 其他页面 =====
+function renderHistory(){
+  const m=+$('range').value,from=new Date(); from.setMonth(from.getMonth()-m); from.setHours(0,0,0,0);
+  $('fullHist').innerHTML=histHTML(groupDays(records.filter(r=>r.t>=from.getTime()),false));
+}
+$('range').onchange=renderHistory;
+function renderActivity(){
+  const list=[...records].sort((a,b)=>b.t-a.t).slice(0,15);
+  $('actList').innerHTML=list.length?list.map(r=>{const d=new Date(r.t);
+    return `<div class="card" style="margin:0 0 10px"><a style="background:#fff">${fDate(d)} ${fTime(d)}<br><b>(${r.type}) ${esc(r.label)}</b></a></div>`;}).join(''):'<div class="empty">No activity</div>';
+}
+function renderCalendar(){
+  const n=new Date(),y=n.getFullYear(),m=n.getMonth();
+  $('calTitle').textContent=`${y}-${p2(m+1)}`;
+  const has=new Set(records.filter(r=>{const d=new Date(r.t);return d.getFullYear()===y&&d.getMonth()===m;}).map(r=>new Date(r.t).getDate()));
+  let h=DAYS.map(d=>`<div class="w">${d}</div>`).join('');
+  const first=new Date(y,m,1).getDay(),total=new Date(y,m+1,0).getDate();
+  for(let i=0;i<first;i++)h+='<div></div>';
+  for(let d=1;d<=total;d++)h+=`<div class="d${has.has(d)?' has':''}${d===n.getDate()?' today':''}">${d}</div>`;
+  $('calGrid').innerHTML=h;
+}
+function renderMe(){
+  $('acct').textContent='@'+session;
+  $('nameInput').value=userName;
+  $('siteList').innerHTML=CFG.sites.map((s,i)=>`<div class="siteRow"><div><b>${esc(s.code)} - ${esc(s.name)}</b><br><small>${s.lat.toFixed(6)}, ${s.lng.toFixed(6)} · ${s.radius} m</small></div><button class="del" data-del="${i}">Delete</button></div>`).join('');
+}
+$('saveName').onclick=()=>{
+  const n=$('nameInput').value.trim(); if(!n)return;
+  userName=n; users[session].name=n; store.set('bco_users',JSON.stringify(users)); $('userName').textContent=n; syncPending(); alert('Saved');
+};
+$('saveSite').onclick=()=>{
+  const r=parseInt($('siteRadius').value,10), la=parseFloat($('siteLat').value), ln=parseFloat($('siteLng').value);
+  const code=$('siteCode').value.trim(), name=$('siteName').value.trim();
+  if(!code||!name)return alert('Please enter a code and a site name.');
+  if(!(r>=10))return alert('Radius must be at least 10 m.');
+  if(!(la>=-90&&la<=90)||!(ln>=-180&&ln<=180))return alert('Please enter valid latitude and longitude.');
+  CFG.sites.push({code,name,lat:la,lng:ln,radius:r}); saveSites(); syncSiteOnMap(); renderMe(); renderClock();
+  ['siteCode','siteName','siteLat','siteLng'].forEach(i=>$(i).value='');
+};
+$('siteList').addEventListener('click',e=>{
+  const b=e.target.closest('[data-del]'); if(!b)return;
+  if(CFG.sites.length<=1)return alert('At least one clock location is required.');
+  const s=CFG.sites[+b.dataset.del];
+  if(!confirm('Delete '+s.code+' - '+s.name+'?'))return;
+  CFG.sites.splice(+b.dataset.del,1); saveSites(); drawSites(); renderMe(); renderClock();
+});
+$('useHere').onclick=()=>{
+  if(!pos||testMode)return alert('Real location not available yet. Open the Clock In/Out page, allow location access, then try again.');
+  $('siteLat').value=pos.lat.toFixed(6); $('siteLng').value=pos.lng.toFixed(6);
+};
+$('resetData').onclick=()=>{ if(confirm('Clear all your clocking records?')){records=[];saveRec();renderMe();} };
+$('logoutBtn').onclick=logout;
+
+// ===== 启动 =====
+if(session&&users[session])enterApp();
+else{session=null;$('auth').classList.remove('hide');$('nav').style.display='none';}
+</script>
+</body>
+</html>
