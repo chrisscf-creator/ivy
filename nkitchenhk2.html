@@ -667,16 +667,32 @@
     document.getElementById("soundText").textContent = soundEnabled ? "Sound: On" : "Sound: Off";
   }
 
-  function playOrderSound() {
+  // How long the alert keeps repeating after a new order (milliseconds)
+  const ALERT_DURATION_MS = 30000; // 30 seconds - change this to ring longer/shorter
+  let alertTimer = null;
+
+  function stopOrderSound() {
+    clearTimeout(alertTimer);
+    alertTimer = null;
+    orderSound.loop = false;
+    orderSound.pause();
+    orderSound.currentTime = 0;
+  }
+
+  // loopMode=true: repeat until timeout or until no new orders remain; false: play once (test)
+  function playOrderSound(loopMode = true) {
     if (!soundEnabled) return;
     try {
+      clearTimeout(alertTimer);
       orderSound.muted = false;
+      orderSound.loop = loopMode;
       orderSound.currentTime = 0;
       const p = orderSound.play();
       if (p && p.catch) p.catch(err => {
         console.warn("[Sound] Blocked by browser, tap the page once to enable:", err);
         audioUnlocked = false;
       });
+      if (loopMode) alertTimer = setTimeout(stopOrderSound, ALERT_DURATION_MS);
     } catch (e) { console.warn("[Sound] Error:", e); }
   }
 
@@ -695,7 +711,8 @@
     soundEnabled = !soundEnabled;
     try { localStorage.setItem("kdsSound", soundEnabled ? "on" : "off"); } catch (e) {}
     updateSoundButton();
-    if (soundEnabled) playOrderSound(); // test sound when turning on
+    if (soundEnabled) playOrderSound(false); // test sound (once) when turning on
+    else stopOrderSound();
   });
   updateSoundButton();
 
@@ -704,7 +721,8 @@
     let hasNew = false;
     currentNewIds.forEach(id => { if (!knownNewOrderIds.has(id)) hasNew = true; });
     knownNewOrderIds = currentNewIds;
-    if (hasNew) playOrderSound();
+    if (hasNew) playOrderSound(true);
+    else if (currentNewIds.size === 0) stopOrderSound(); // all orders started -> silence
   }
 
   function renderKitchen(snapshot) {
